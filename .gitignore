@@ -1,0 +1,17 @@
+# Build artifacts
+dist/
+*.exe
+*.dll
+*.test
+*.out
+*.log
+
+# Local user configuration & secrets
+profiles.json
+settings.json
+
+# OS / Editor files
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

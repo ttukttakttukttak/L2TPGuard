@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>L2TPGuard</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-panel: #151b23;
+    --bg-card: #1b222c;
+    --bg-input: #0f141b;
+    --bg-hover: #222b37;
+    --border: #2a3442;
+    --border-focus: #3b82f6;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #656d76;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --radius: 10px;
+    --mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+    --sans: 'Segoe UI Variable Text', 'Segoe UI', 'Malgun Gothic', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    line-height: 1.5;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 272px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .brand {
+    padding: 16px 16px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #2563eb, #10b981);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .sidebar-section-label {
+    padding: 12px 16px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .tunnel-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 10px 10px;
+  }
+
+  .tunnel-item {
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    margin-bottom: 4px;
+    transition: background 0.14s, border-color 0.14s;
+  }
+
+  .tunnel-item:hover {
+    background: var(--bg-hover);
+  }
+
+  .tunnel-item.selected {
+    background: rgba(59, 130, 246, 0.12);
+    border-color: rgba(59, 130, 246, 0.45);
+  }
+
+  .tunnel-item-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .dot.connected {
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+  }
+
+  .dot.connecting {
+    background: var(--amber);
+    animation: pulse 1.2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+  }
+
+  .tunnel-item-name {
+    font-weight: 600;
+    font-size: 13.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+  }
+
+  .tunnel-item-meta {
+    margin-top: 3px;
+    padding-left: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .tunnel-item-server {
+    font-family: var(--mono);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mini-pill {
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .mini-pill.split {
+    color: #93c5fd;
+    border-color: rgba(59, 130, 246, 0.35);
+    background: rgba(59, 130, 246, 0.1);
+  }
+
+  .mini-pill.full {
+    color: #fcd34d;
+    border-color: rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.1);
+  }
+
+  .sidebar-footer {
+    padding: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sidebar-footer-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.14s;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: #3d4b5e;
+  }
+
+  .btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .btn-green {
+    background: var(--green);
+    border-color: var(--green);
+    color: #041b13;
+    font-weight: 700;
+  }
+
+  .btn-green:hover:not(:disabled) {
+    background: #0ea572;
+    border-color: #0ea572;
+  }
+
+  .btn-danger {
+    background: var(--red-soft);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+    font-weight: 600;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.25);
+    border-color: var(--red);
+  }
+
+  .btn-amber {
+    background: var(--amber-soft);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+    font-weight: 600;
+  }
+
+  .btn-amber:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.24);
+  }
+
+  .btn-sm {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+
+  .btn-lg {
+    padding: 9px 20px;
+    font-size: 13.5px;
+    border-radius: 8px;
+  }
+
+  .diag-badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  .diag-badge-dot.warn {
+    background: var(--amber);
+    box-shadow: 0 0 6px var(--amber);
+  }
+
+  .diag-badge-dot.off {
+    background: var(--text-dim);
+  }
+
+  .dep-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-left: 16px;
+    border-left: 2px solid var(--border);
+    transition: opacity 0.15s;
+  }
+
+  .dep-group.disabled {
+    opacity: 0.48;
+  }
+
+  .startup-info-box {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    user-select: text;
+    word-break: break-all;
+  }
+
+  .startup-info-box.warn {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: var(--amber-soft);
+    color: #fcd34d;
+  }
+
+  /* Main Area */
+  .main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .main-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 16px;
+  }
+
+  /* Empty State */
+  .empty-state {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    max-width: 460px;
+    margin: 0 auto;
+    gap: 14px;
+  }
+
+  .empty-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--blue-soft);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #60a5fa;
+  }
+
+  .empty-state h2 {
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  .empty-state p {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .empty-example {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #93c5fd;
+    text-align: left;
+    width: 100%;
+    user-select: text;
+  }
+
+  /* Header Bar */
+  .detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .detail-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .detail-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .detail-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .badge-idle { background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border); }
+  .badge-connected { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+  .badge-connecting { background: var(--amber-soft); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .badge-split { background: var(--blue-soft); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
+  .badge-full { background: var(--amber-soft); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+
+  .detail-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Alert Banner */
+  .alert {
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    border: 1px solid;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    user-select: text;
+  }
+
+  .alert-error {
+    background: var(--red-soft);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fecaca;
+  }
+
+  .alert-title {
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 3px;
+  }
+
+  .alert-hint {
+    font-size: 12px;
+    color: #fca5a5;
+    line-height: 1.45;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px 16px;
+    margin-bottom: 14px;
+  }
+
+  .card.active-glow {
+    border-color: rgba(16, 185, 129, 0.45);
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.12) inset;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Telemetry Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .stat-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    user-select: text;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stat-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* AllowedIPs Chips */
+  .cidr-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+
+  .cidr-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: rgba(59, 130, 246, 0.12);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #93c5fd;
+    user-select: text;
+  }
+
+  .cidr-chip.full {
+    background: var(--amber-soft);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: #fcd34d;
+  }
+
+  .route-desc {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* Kernel Route Table */
+  .kernel-routes {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .kernel-routes-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .route-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12px;
+    user-select: text;
+  }
+
+  .route-table th {
+    text-align: left;
+    color: var(--text-muted);
+    font-weight: 600;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--sans);
+    font-size: 11.5px;
+  }
+
+  .route-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(42, 52, 66, 0.5);
+  }
+
+  .route-table tr:last-child td { border-bottom: none; }
+
+  /* Config Key-Value Grid */
+  .kv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .kv-section h4 {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #60a5fa;
+    margin-bottom: 8px;
+  }
+
+  .kv-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 1px dashed rgba(42, 52, 66, 0.6);
+    font-size: 12.5px;
+  }
+
+  .kv-row:last-child { border-bottom: none; }
+
+  .kv-k { color: var(--text-muted); flex-shrink: 0; }
+  .kv-v {
+    font-family: var(--mono);
+    color: var(--text);
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    user-select: text;
+  }
+
+  /* Log Drawer */
+  .log-panel {
+    height: 158px;
+    min-height: 120px;
+    border-top: 1px solid var(--border);
+    background: #0a0e14;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .log-header {
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-panel);
+  }
+
+  .log-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 14px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.55;
+    user-select: text;
+  }
+
+  .log-line { display: flex; gap: 10px; }
+  .log-time { color: var(--text-dim); flex-shrink: 0; }
+  .log-msg.info { color: #cbd5e1; }
+  .log-msg.ok { color: #34d399; }
+  .log-msg.warn { color: #fbbf24; }
+  .log-msg.error { color: #f87171; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 13, 0.72);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 620px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+
+  .modal-header {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-header h3 { font-size: 15.5px; font-weight: 700; }
+
+  .modal-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .modal-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field.full { grid-column: 1 / -1; }
+
+  .field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .field input[type="text"],
+  .field input[type="password"],
+  .field input[type="number"],
+  .field select,
+  .field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.14s;
+  }
+
+  .field textarea,
+  .field input.mono {
+    font-family: var(--mono);
+    font-size: 12.5px;
+  }
+
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    border-color: var(--border-focus);
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .preset-btn {
+    padding: 3px 8px;
+    font-size: 11px;
+    font-family: var(--mono);
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .preset-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+    background: var(--blue-soft);
+  }
+
+  .cidr-preview {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .cidr-preview.err {
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+
+  .cidr-preview-warn {
+    font-size: 11.5px;
+    color: #fcd34d;
+    margin-top: 5px;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 7px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  .checkbox-row input { margin-top: 3px; accent-color: var(--accent); }
+  .checkbox-title { font-size: 12.5px; font-weight: 600; }
+  .checkbox-desc { font-size: 11.5px; color: var(--text-muted); }
+
+  .mode-tabs {
+    display: inline-flex;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .mode-tab {
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .mode-tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .diag-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+
+  .diag-name { font-weight: 600; font-size: 13px; }
+  .diag-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    font-size: 12.5px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    z-index: 200;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.2s;
+    pointer-events: none;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Custom scrollbars */
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #475569; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Left Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">L2TPGuard</div>
+        <div class="brand-sub">Windows Split-Tunnel L2TP</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">
+      <span>터널 목록</span>
+      <span id="tunnelCount">0</span>
+    </div>
+
+    <div class="tunnel-list" id="tunnelList"></div>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-footer-row">
+        <button class="btn btn-primary" onclick="openEditor(null)">+ 새 터널</button>
+        <button class="btn" onclick="importConf()">가져오기</button>
+      </div>
+      <button class="btn" style="justify-content:space-between;" onclick="openStartupSettings()">
+        <span style="display:inline-flex; align-items:center; gap:6px;">
+          <span class="diag-badge-dot off" id="startupDot"></span>
+          <span>Windows 자동 시작</span>
+        </span>
+        <span class="mini-pill" id="startupStatePill">OFF</span>
+      </button>
+      <button class="btn" onclick="openDiagnostics()">
+        <span class="diag-badge-dot" id="diagDot"></span>
+        <span>Windows L2TP 시스템 진단</span>
+      </button>
+      <div style="text-align:center; font-size:11px; color:var(--text-dim); padding-top:2px;">
+        창 닫기(×) 시 트레이에서 계속 실행됩니다
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="main-scroll" id="mainScroll">
+      <!-- Populated dynamically -->
+    </div>
+
+    <section class="log-panel">
+      <div class="log-header">
+        <span>연결 및 라우팅 로그</span>
+        <button class="btn btn-sm" onclick="clearLogs()">지우기</button>
+      </div>
+      <div class="log-body" id="logBody"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Profile Editor Modal -->
+<div class="modal-backdrop" id="editorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="editorTitle">새 L2TP 터널 추가</h3>
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabForm" onclick="switchEditorMode('form')">폼 편집</button>
+        <button class="mode-tab" id="tabConf" onclick="switchEditorMode('conf')">.conf 텍스트</button>
+      </div>
+    </div>
+
+    <div class="modal-body" id="editorFormBody">
+      <input type="hidden" id="fId" />
+      <div class="form-grid">
+        <div class="field">
+          <label>터널 이름 *</label>
+          <input type="text" id="fName" placeholder="예: 회사 내부망" />
+        </div>
+        <div class="field">
+          <label>서버 주소 (Endpoint) *</label>
+          <input type="text" id="fServer" class="mono" placeholder="예: vpn.company.com 또는 203.0.113.10" />
+        </div>
+
+        <div class="field">
+          <label>사용자 이름 (Username) *</label>
+          <input type="text" id="fUsername" class="mono" placeholder="VPN 계정 ID" />
+        </div>
+        <div class="field">
+          <label>비밀번호 (Password)</label>
+          <input type="password" id="fPassword" placeholder="Windows DPAPI로 암호화 저장" />
+        </div>
+
+        <div class="field full">
+          <label>IPsec 사전 공유 키 (Pre-Shared Key / PSK)</label>
+          <input type="password" id="fPsk" placeholder="L2TP/IPsec PSK 입력 (선택)" />
+        </div>
+
+        <div class="field full">
+          <label>
+            <span>AllowedIPs — VPN을 경유할 IP 대역 (WireGuard 방식) *</span>
+            <span style="font-weight:400; color:var(--text-dim);">쉼표(,) 또는 줄바꿈 구분</span>
+          </label>
+          <textarea id="fAllowed" rows="3" placeholder="192.168.0.0/16, 10.10.0.0/16" oninput="previewAllowedIPs()"></textarea>
+          <div class="preset-row">
+            <button type="button" class="preset-btn" onclick="appendAllowed('192.168.0.0/16')">+ 192.168.0.0/16</button>
+            <button type="button" class="preset-btn" onclick="appendAllowed('10.0.0.0/8')">+ 10.0.0.0/8</button>
+            <button type="button" class="preset-btn" onclick="appendAllowed('172.16.0.0/12')">+ 172.16.0.0/12</button>
+            <button type="button" class="preset-btn" onclick="setFullTunnel()">전체 트래픽 (0.0.0.0/0)</button>
+          </div>
+          <div class="cidr-preview" id="cidrPreview">CIDR 대역을 입력하면 자동 검증 및 정규화됩니다.</div>
+        </div>
+
+        <div class="field">
+          <label>인증 방식 (AuthMethod)</label>
+          <select id="fAuth">
+            <option value="MSChapv2">MS-CHAP v2 (권장)</option>
+            <option value="Chap">CHAP</option>
+            <option value="Pap">PAP</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>암호화 수준 (Encryption)</label>
+          <select id="fEncryption">
+            <option value="Optional">Optional (기본/호환성 높음)</option>
+            <option value="Required">Required</option>
+            <option value="Maximum">Maximum</option>
+            <option value="NoEncryption">NoEncryption</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>사용자 지정 DNS (선택)</label>
+          <input type="text" id="fDns" class="mono" placeholder="예: 192.168.0.1, 8.8.8.8" />
+        </div>
+        <div class="field">
+          <label>라우트 메트릭 (Metric)</label>
+          <input type="number" id="fMetric" value="1" min="1" max="9999" />
+        </div>
+
+        <div class="field full">
+          <label class="checkbox-row">
+            <input type="checkbox" id="fDisableClassRoute" checked />
+            <div>
+              <div class="checkbox-title">클래스 기반 자동 라우팅 차단 (DisableClassBasedDefaultRoute)</div>
+              <div class="checkbox-desc">Windows가 VPN 할당 IP 기준으로 10.0.0.0/8 등 원치 않는 대역을 자동 라우팅하는 것을 막아, 오직 AllowedIPs 대역만 VPN을 통하도록 보장합니다.</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="field full">
+          <label class="checkbox-row">
+            <input type="checkbox" id="fAutoReconnect" checked />
+            <div>
+              <div class="checkbox-title">절전 복귀 및 연결 끊김 시 자동 재연결 (AutoReconnect)</div>
+              <div class="checkbox-desc">WireGuard처럼 PC 절전 모드에서 깨어나거나 네트워크가 잠깐 끊겨도 자동으로 L2TP 연결을 다시 복구합니다.</div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-body" id="editorConfBody" style="display:none;">
+      <div class="field full">
+        <label>WireGuard 스타일 설정 텍스트</label>
+        <textarea id="fConfText" rows="16" class="mono" spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeEditor()">취소</button>
+      <button class="btn btn-primary" onclick="saveProfile()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Startup Settings Modal -->
+<div class="modal-backdrop" id="startupModal">
+  <div class="modal" style="max-width: 560px;">
+    <div class="modal-header">
+      <h3>Windows 자동 시작 설정</h3>
+      <button class="btn btn-sm" onclick="closeStartupSettings()">닫기</button>
+    </div>
+    <div class="modal-body">
+      <label class="checkbox-row">
+        <input type="checkbox" id="sLaunchAtStartup" onchange="updateStartupDependentUI()" />
+        <div>
+          <div class="checkbox-title">Windows 시작 시 L2TPGuard 자동 실행</div>
+          <div class="checkbox-desc">현재 사용자의 시작 프로그램(<code>HKCU\...\Run</code>)에 등록합니다. 관리자 권한(UAC) 없이 PC 재부팅 후 자동 실행됩니다.</div>
+        </div>
+      </label>
+
+      <div class="dep-group" id="sDependentWrap">
+        <label class="checkbox-row">
+          <input type="checkbox" id="sStartMinimized" />
+          <div>
+            <div class="checkbox-title">자동 실행 시 트레이로 숨겨서 시작</div>
+            <div class="checkbox-desc">부팅 직후 메인 창을 띄우지 않고 시스템 트레이에서 조용히 실행됩니다.</div>
+          </div>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="sAutoConnectOnStartup" onchange="updateStartupDependentUI()" />
+          <div>
+            <div class="checkbox-title">시작 시 VPN 터널 자동 연결</div>
+            <div class="checkbox-desc">PC 재부팅 후 네트워크(Wi-Fi/이더넷)가 준비되면 지정한 터널에 자동으로 연결합니다.</div>
+          </div>
+        </label>
+
+        <div class="field">
+          <label>자동 연결 대상 터널</label>
+          <select id="sAutoConnectProfileId"></select>
+        </div>
+      </div>
+
+      <div class="startup-info-box" id="sRegistryInfo"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeStartupSettings()">취소</button>
+      <button class="btn btn-primary" id="btnSaveStartup" onclick="saveStartupSettings()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Diagnostics Modal -->
+<div class="modal-backdrop" id="diagModal">
+  <div class="modal" style="max-width: 560px;">
+    <div class="modal-header">
+      <h3>Windows L2TP/IPsec 시스템 진단</h3>
+      <button class="btn btn-sm" onclick="closeDiagnostics()">닫기</button>
+    </div>
+    <div class="modal-body" id="diagBody">
+      <div style="color:var(--text-muted);">진단 정보를 불러오는 중...</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="refreshDiagnostics()">새로고침</button>
+      <button class="btn btn-primary" id="btnApplyNatt" onclick="applyNattFix()">관리자 권한으로 NAT-T 활성화 및 서비스 시작</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let profiles = [];
+  let selectedId = null;
+  let liveStatus = {
+    state: 'disconnected',
+    stateDetail: '비활성화',
+    activeId: '',
+    activeRoutes: []
+  };
+  let diagnostics = null;
+  let appSettings = {
+    launchAtStartup: false,
+    startMinimized: true,
+    autoConnectOnStartup: true,
+    autoConnectProfileId: '',
+    lastActiveProfileId: ''
+  };
+  let autoStart = {
+    enabled: false,
+    exePath: '',
+    registeredCmd: '',
+    pathMatches: true,
+    disabledBySystem: false
+  };
+  let showSecrets = false;
+  let editorMode = 'form';
+  let previewTimer = null;
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatBytes(bytes) {
+    const b = Number(bytes || 0);
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    if (b < 1024 * 1024 * 1024) return (b / (1024 * 1024)).toFixed(2) + ' MB';
+    return (b / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  }
+
+  function formatDuration(sec) {
+    const s = Math.max(0, Math.floor(Number(sec || 0)));
+    const h = String(Math.floor(s / 3600)).padStart(2, '0');
+    const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    const r = String(s % 60).padStart(2, '0');
+    return `${h}:${m}:${r}`;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  async function init() {
+    try {
+      const state = await window.apiGetInitialState();
+      profiles = state.profiles || [];
+      liveStatus = state.status || liveStatus;
+      diagnostics = state.diagnostics || null;
+      appSettings = state.settings || appSettings;
+      autoStart = state.autoStart || autoStart;
+
+      if (liveStatus.activeId) {
+        selectedId = liveStatus.activeId;
+      } else if (profiles.length > 0) {
+        selectedId = profiles[0].id;
+      }
+
+      renderLogs(state.logs || []);
+      renderStartupIndicator();
+      renderDiagDot();
+      renderSidebar();
+      renderMain();
+    } catch (e) {
+      showToast('초기화 오류: ' + e);
+    }
+  }
+
+  // Called by Go backend via WebView2 Eval
+  window.__onStatusUpdate = function(status) {
+    liveStatus = status;
+    renderSidebar();
+    renderMain();
+  };
+
+  window.__onLogEntry = function(entry) {
+    appendLogLine(entry);
+  };
+
+  function renderDiagDot() {
+    const dot = document.getElementById('diagDot');
+    if (!diagnostics) return;
+    const allSvcOk = (diagnostics.services || []).every(s => s.running);
+    if (diagnostics.nattOk && allSvcOk) {
+      dot.className = 'diag-badge-dot';
+    } else {
+      dot.className = 'diag-badge-dot warn';
+    }
+  }
+
+  function renderSidebar() {
+    document.getElementById('tunnelCount').textContent = profiles.length;
+    const list = document.getElementById('tunnelList');
+
+    if (profiles.length === 0) {
+      list.innerHTML = `<div style="padding:18px 10px; text-align:center; color:var(--text-dim); font-size:12px;">등록된 터널이 없습니다.</div>`;
+      return;
+    }
+
+    list.innerHTML = profiles.map(p => {
+      const isSelected = p.id === selectedId;
+      const isActive = liveStatus.activeId === p.id;
+      let dotCls = 'dot';
+      if (isActive && liveStatus.state === 'connected') dotCls += ' connected';
+      else if (isActive && (liveStatus.state === 'connecting' || liveStatus.state === 'reconnecting' || liveStatus.state === 'disconnecting')) dotCls += ' connecting';
+
+      const isFull = (p.allowedIPs || []).includes('0.0.0.0/0');
+      const pill = isFull
+        ? `<span class="mini-pill full">전체</span>`
+        : `<span class="mini-pill split">분할 ${(p.allowedIPs || []).length}</span>`;
+
+      return `
+        <div class="tunnel-item ${isSelected ? 'selected' : ''}" onclick="selectProfile('${esc(p.id)}')">
+          <div class="tunnel-item-top">
+            <span class="${dotCls}"></span>
+            <span class="tunnel-item-name">${esc(p.name)}</span>
+          </div>
+          <div class="tunnel-item-meta">
+            <span class="tunnel-item-server">${esc(p.serverAddress)}</span>
+            ${pill}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function selectProfile(id) {
+    selectedId = id;
+    showSecrets = false;
+    renderSidebar();
+    renderMain();
+  }
+
+  function renderMain() {
+    const root = document.getElementById('mainScroll');
+    const p = profiles.find(x => x.id === selectedId);
+
+    if (!p) {
+      root.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <h2>WireGuard 방식의 L2TP 분할 터널링</h2>
+          <p>지정한 IP 대역만 L2TP/IPsec VPN으로 통과시키고, 일반 인터넷 트래픽은 기존 회선을 그대로 사용합니다.</p>
+          <div class="empty-example">AllowedIPs = 192.168.0.1/16, 10.10.0.0/16<br/><span style="color:#656d76;"># 자동으로 192.168.0.0/16 정규화 및 분할 라우팅 적용</span></div>
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <button class="btn btn-primary btn-lg" onclick="openEditor(null)">+ 첫 번째 L2TP 터널 추가</button>
+            <button class="btn btn-lg" onclick="importConf()">.conf 가져오기</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const isActiveProfile = liveStatus.activeId === p.id;
+    const isConnected = isActiveProfile && liveStatus.state === 'connected';
+    const isConnecting = isActiveProfile && liveStatus.state === 'connecting';
+    const isReconnecting = isActiveProfile && liveStatus.state === 'reconnecting';
+    const isDisconnecting = isActiveProfile && liveStatus.state === 'disconnecting';
+    const otherActive = !isActiveProfile && liveStatus.state !== 'disconnected';
+    const isFull = (p.allowedIPs || []).includes('0.0.0.0/0');
+
+    let statusBadge = `<span class="badge badge-idle">비활성화</span>`;
+    if (isConnected) statusBadge = `<span class="badge badge-connected">● 연결됨</span>`;
+    else if (isConnecting || isReconnecting) statusBadge = `<span class="badge badge-connecting">◌ ${esc(liveStatus.stateDetail)}</span>`;
+    else if (isDisconnecting) statusBadge = `<span class="badge badge-connecting">◌ 연결 해제 중...</span>`;
+
+    const modeBadge = isFull
+      ? `<span class="badge badge-full">전체 터널 (0.0.0.0/0)</span>`
+      : `<span class="badge badge-split">분할 터널 (Split)</span>`;
+
+    let primaryBtn = `<button class="btn btn-green btn-lg" ${otherActive ? 'disabled title="다른 터널이 연결되어 있습니다"' : ''} onclick="connectProfile('${esc(p.id)}')">연결 (Activate)</button>`;
+    if (isConnected) {
+      primaryBtn = `<button class="btn btn-danger btn-lg" onclick="disconnectProfile()">연결 해제 (Deactivate)</button>`;
+    } else if (isReconnecting) {
+      primaryBtn = `<button class="btn btn-amber btn-lg" onclick="disconnectProfile()">자동 재연결 중지</button>`;
+    } else if (isConnecting) {
+      primaryBtn = `<button class="btn btn-amber btn-lg" onclick="disconnectProfile()">연결 취소</button>`;
+    } else if (isDisconnecting) {
+      primaryBtn = `<button class="btn btn-lg" disabled>해제 중...</button>`;
+    }
+
+    // Error alert if relevant
+    let errorHtml = '';
+    if (liveStatus.lastError && (liveStatus.activeId === '' || isActiveProfile)) {
+      const showNattShortcut = liveStatus.lastError.includes('809') || liveStatus.lastError.includes('789');
+      errorHtml = `
+        <div class="alert alert-error">
+          <div>
+            <div class="alert-title">${esc(liveStatus.lastError)}</div>
+            ${liveStatus.lastErrorHint ? `<div class="alert-hint">${esc(liveStatus.lastErrorHint)}</div>` : ''}
+          </div>
+          ${showNattShortcut ? `<button class="btn btn-sm btn-amber" onclick="openDiagnostics()">NAT-T 진단 열기</button>` : ''}
+        </div>
+      `;
+    }
+
+    // Live telemetry section
+    const telemetryHtml = `
+      <div class="card ${isConnected ? 'active-glow' : ''}">
+        <div class="card-header">
+          <div class="card-title">연결 상태 및 트래픽</div>
+          ${isConnected ? `<span style="font-family:var(--mono); font-size:12px; color:#34d399;">연결 시간 ${formatDuration(liveStatus.durationSec)}</span>` : `<span style="font-size:12px; color:var(--text-dim);">${esc(isActiveProfile ? liveStatus.stateDetail : '대기 중')}</span>`}
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">할당된 VPN IP</div>
+            <div class="stat-value">${isConnected && liveStatus.clientIP ? esc(liveStatus.clientIP) : '—'}</div>
+            <div class="stat-sub">${isConnected && liveStatus.serverIP ? 'GW ' + esc(liveStatus.serverIP) : '미할당'}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">서버 (Endpoint)</div>
+            <div class="stat-value">${esc(p.serverAddress)}</div>
+            <div class="stat-sub">L2TP/IPsec · ${esc(p.authMethod)}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">수신 (RX)</div>
+            <div class="stat-value">${isConnected ? formatBytes(liveStatus.bytesReceived) : '0 B'}</div>
+            <div class="stat-sub">${isConnected ? formatBytes(liveStatus.rxBytesPerSec) + '/s' : '0 B/s'}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">송신 (TX)</div>
+            <div class="stat-value">${isConnected ? formatBytes(liveStatus.bytesSent) : '0 B'}</div>
+            <div class="stat-sub">${isConnected ? formatBytes(liveStatus.txBytesPerSec) + '/s' : '0 B/s'}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // AllowedIPs + live kernel route verification card
+    const chips = (p.allowedIPs || []).map(c =>
+      `<span class="cidr-chip ${c === '0.0.0.0/0' ? 'full' : ''}">${esc(c)}</span>`
+    ).join('');
+
+    let kernelRouteHtml = '';
+    if (isConnected) {
+      const routes = liveStatus.activeRoutes || [];
+      const hasDefault = routes.some(r => r.isDefault);
+      let verifyBadge = '';
+      if (!isFull && !hasDefault) {
+        verifyBadge = `<span class="badge badge-connected">✓ 분할 터널 정상 적용 (기본 게이트웨이 미변경)</span>`;
+      } else if (isFull && hasDefault) {
+        verifyBadge = `<span class="badge badge-full">✓ 전체 터널 활성 (0.0.0.0/0 적용됨)</span>`;
+      } else if (!isFull && hasDefault) {
+        verifyBadge = `<span class="badge badge-connecting">⚠ 기본 경로(0.0.0.0/0) 감지됨</span>`;
+      }
+
+      const rows = routes.length > 0
+        ? routes.map(r => `
+            <tr>
+              <td style="color:${r.isDefault ? '#fcd34d' : '#93c5fd'}; font-weight:600;">${esc(r.destination)}</td>
+              <td>${r.nextHop === '0.0.0.0' ? 'On-link (VPN)' : esc(r.nextHop)}</td>
+              <td>${r.metric}</td>
+              <td>#${r.ifIndex}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="4" style="color:var(--text-dim);">VPN 인터페이스 라우트를 조회 중입니다...</td></tr>`;
+
+      kernelRouteHtml = `
+        <div class="kernel-routes">
+          <div class="kernel-routes-header">
+            <span>실제 적용된 Windows 커널 라우팅 테이블 (VPN 인터페이스)</span>
+            ${verifyBadge}
+          </div>
+          <table class="route-table">
+            <thead>
+              <tr>
+                <th>대상 대역 (Destination)</th>
+                <th>게이트웨이 (NextHop)</th>
+                <th>메트릭</th>
+                <th>인터페이스</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    const allowedHtml = `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">AllowedIPs — VPN 경유 대상 대역</div>
+          ${modeBadge}
+        </div>
+        <div class="cidr-list">${chips}</div>
+        <div class="route-desc">
+          ${isFull
+            ? '모든 IPv4 트래픽(0.0.0.0/0)이 이 L2TP VPN 터널을 경유합니다.'
+            : '위 대역으로 향하는 트래픽만 VPN을 경유하며, 그 외 인터넷 트래픽은 기존 로컬 네트워크로 직접 전송됩니다.'}
+          ${!isFull && p.disableClassRoute ? ' (클래스 기반 자동 라우팅 차단 활성)' : ''}
+        </div>
+        ${kernelRouteHtml}
+      </div>
+    `;
+
+    // WireGuard-style Interface / Peer summary
+    const maskedPw = p.password ? (showSecrets ? p.password : '••••••••••••') : '(없음)';
+    const maskedPsk = p.preSharedKey ? (showSecrets ? p.preSharedKey : '••••••••••••') : '(없음)';
+
+    const configHtml = `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">터널 구성 상세</div>
+          <button class="btn btn-sm" onclick="toggleSecrets()">${showSecrets ? '비밀정보 숨기기' : '비밀정보 보기'}</button>
+        </div>
+        <div class="kv-grid">
+          <div class="kv-section">
+            <h4>[Interface]</h4>
+            <div class="kv-row"><span class="kv-k">Username</span><span class="kv-v">${esc(p.username)}</span></div>
+            <div class="kv-row"><span class="kv-k">Password</span><span class="kv-v">${esc(maskedPw)}</span></div>
+            <div class="kv-row"><span class="kv-k">DNS</span><span class="kv-v">${(p.dns && p.dns.length) ? esc(p.dns.join(', ')) : 'VPN 서버 자동 할당'}</span></div>
+            <div class="kv-row"><span class="kv-k">Windows RAS 이름</span><span class="kv-v">${esc(p.rasName)}</span></div>
+          </div>
+          <div class="kv-section">
+            <h4>[Peer]</h4>
+            <div class="kv-row"><span class="kv-k">Endpoint</span><span class="kv-v">${esc(p.serverAddress)}</span></div>
+            <div class="kv-row"><span class="kv-k">PreSharedKey</span><span class="kv-v">${esc(maskedPsk)}</span></div>
+            <div class="kv-row"><span class="kv-k">Auth / Encryption</span><span class="kv-v">${esc(p.authMethod)} / ${esc(p.encryptionLevel)}</span></div>
+            <div class="kv-row"><span class="kv-k">Class Route 차단 / Metric</span><span class="kv-v">${p.disableClassRoute ? 'ON' : 'OFF'} / ${p.routeMetric}</span></div>
+            <div class="kv-row"><span class="kv-k">절전/끊김 자동 재연결</span><span class="kv-v">${p.autoReconnect ? 'ON' : 'OFF'}</span></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    root.innerHTML = `
+      <div class="detail-header">
+        <div class="detail-title-group">
+          <div class="detail-title-row">
+            <span class="detail-title">${esc(p.name)}</span>
+            ${statusBadge}
+          </div>
+        </div>
+        <div class="detail-actions">
+          ${primaryBtn}
+          <button class="btn" ${isActiveProfile && liveStatus.state !== 'disconnected' ? 'disabled title="연결 해제 후 편집할 수 있습니다"' : ''} onclick="openEditor('${esc(p.id)}')">편집</button>
+          <button class="btn" onclick="exportConf('${esc(p.id)}')">내보내기</button>
+          <button class="btn btn-danger" ${isActiveProfile && liveStatus.state !== 'disconnected' ? 'disabled' : ''} onclick="deleteProfile('${esc(p.id)}')">삭제</button>
+        </div>
+      </div>
+      ${errorHtml}
+      ${telemetryHtml}
+      ${allowedHtml}
+      ${configHtml}
+    `;
+  }
+
+  function toggleSecrets() {
+    showSecrets = !showSecrets;
+    renderMain();
+  }
+
+  async function connectProfile(id) {
+    try {
+      await window.apiConnect(id);
+    } catch (e) {
+      showToast('연결 요청 실패: ' + e);
+    }
+  }
+
+  async function disconnectProfile() {
+    try {
+      await window.apiDisconnect();
+    } catch (e) {
+      showToast('연결 해제 오류: ' + e);
+    }
+  }
+
+  async function deleteProfile(id) {
+    const p = profiles.find(x => x.id === id);
+    if (!p) return;
+    if (!confirm(`'${p.name}' 터널을 삭제하시겠습니까?\nWindows VPN 항목도 함께 정리됩니다.`)) return;
+    try {
+      profiles = await window.apiDeleteProfile(id);
+      if (selectedId === id) {
+        selectedId = profiles.length > 0 ? profiles[0].id : null;
+      }
+      if (window.apiGetAppSettings) {
+        const res = await window.apiGetAppSettings();
+        appSettings = res.settings || appSettings;
+        autoStart = res.autoStart || autoStart;
+        renderStartupIndicator();
+      }
+      renderSidebar();
+      renderMain();
+      showToast('터널이 삭제되었습니다.');
+    } catch (e) {
+      showToast('삭제 실패: ' + e);
+    }
+  }
+
+  // --- Editor Modal ---
+  async function openEditor(id) {
+    editorMode = 'form';
+    updateEditorModeUI();
+    const p = id ? profiles.find(x => x.id === id) : null;
+
+    document.getElementById('editorTitle').textContent = p ? `터널 편집 — ${p.name}` : '새 L2TP 터널 추가';
+    document.getElementById('fId').value = p ? p.id : '';
+    document.getElementById('fName').value = p ? p.name : '';
+    document.getElementById('fServer').value = p ? p.serverAddress : '';
+    document.getElementById('fUsername').value = p ? p.username : '';
+    document.getElementById('fPassword').value = p ? p.password : '';
+    document.getElementById('fPsk').value = p ? p.preSharedKey : '';
+    document.getElementById('fAllowed').value = p ? (p.allowedIPs || []).join(', ') : '192.168.0.0/16';
+    document.getElementById('fAuth').value = p ? p.authMethod : 'MSChapv2';
+    document.getElementById('fEncryption').value = p ? p.encryptionLevel : 'Optional';
+    document.getElementById('fDns').value = p && p.dns ? p.dns.join(', ') : '';
+    document.getElementById('fMetric').value = p ? (p.routeMetric || 1) : 1;
+    document.getElementById('fDisableClassRoute').checked = p ? p.disableClassRoute : true;
+    document.getElementById('fAutoReconnect').checked = p ? (p.autoReconnect !== false) : true;
+
+    document.getElementById('editorModal').classList.add('open');
+    previewAllowedIPs();
+  }
+
+  function closeEditor() {
+    document.getElementById('editorModal').classList.remove('open');
+  }
+
+  function collectFormProfile() {
+    return {
+      id: document.getElementById('fId').value.trim(),
+      name: document.getElementById('fName').value.trim(),
+      serverAddress: document.getElementById('fServer').value.trim(),
+      username: document.getElementById('fUsername').value.trim(),
+      password: document.getElementById('fPassword').value,
+      preSharedKey: document.getElementById('fPsk').value,
+      allowedIPs: [document.getElementById('fAllowed').value],
+      authMethod: document.getElementById('fAuth').value,
+      encryptionLevel: document.getElementById('fEncryption').value,
+      dns: document.getElementById('fDns').value.trim() ? [document.getElementById('fDns').value] : [],
+      routeMetric: parseInt(document.getElementById('fMetric').value, 10) || 1,
+      disableClassRoute: document.getElementById('fDisableClassRoute').checked,
+      autoReconnect: document.getElementById('fAutoReconnect').checked
+    };
+  }
+
+  async function switchEditorMode(mode) {
+    if (mode === editorMode) return;
+    if (mode === 'conf') {
+      const p = collectFormProfile();
+      try {
+        const conf = await window.apiRenderConfPreview(p);
+        document.getElementById('fConfText').value = conf;
+      } catch (e) {
+        showToast('텍스트 변환 실패: ' + e);
+        return;
+      }
+    } else {
+      const raw = document.getElementById('fConfText').value;
+      try {
+        const parsed = await window.apiParseConfPreview(raw);
+        document.getElementById('fName').value = parsed.name || '';
+        document.getElementById('fServer').value = parsed.serverAddress || '';
+        document.getElementById('fUsername').value = parsed.username || '';
+        document.getElementById('fPassword').value = parsed.password || '';
+        document.getElementById('fPsk').value = parsed.preSharedKey || '';
+        document.getElementById('fAllowed').value = (parsed.allowedIPs || []).join(', ');
+        document.getElementById('fAuth').value = parsed.authMethod || 'MSChapv2';
+        document.getElementById('fEncryption').value = parsed.encryptionLevel || 'Optional';
+        document.getElementById('fDns').value = (parsed.dns || []).join(', ');
+        document.getElementById('fMetric').value = parsed.routeMetric || 1;
+        document.getElementById('fDisableClassRoute').checked = parsed.disableClassRoute !== false;
+        document.getElementById('fAutoReconnect').checked = parsed.autoReconnect !== false;
+        previewAllowedIPs();
+      } catch (e) {
+        showToast('설정 구문 오류: ' + e);
+        return;
+      }
+    }
+    editorMode = mode;
+    updateEditorModeUI();
+  }
+
+  function updateEditorModeUI() {
+    document.getElementById('tabForm').className = 'mode-tab' + (editorMode === 'form' ? ' active' : '');
+    document.getElementById('tabConf').className = 'mode-tab' + (editorMode === 'conf' ? ' active' : '');
+    document.getElementById('editorFormBody').style.display = editorMode === 'form' ? 'flex' : 'none';
+    document.getElementById('editorConfBody').style.display = editorMode === 'conf' ? 'flex' : 'none';
+  }
+
+  function appendAllowed(cidrStr) {
+    const el = document.getElementById('fAllowed');
+    const cur = el.value.trim();
+    if (!cur || cur === '0.0.0.0/0') {
+      el.value = cidrStr;
+    } else if (!cur.includes(cidrStr)) {
+      el.value = cur + ', ' + cidrStr;
+    }
+    previewAllowedIPs();
+  }
+
+  function setFullTunnel() {
+    document.getElementById('fAllowed').value = '0.0.0.0/0';
+    previewAllowedIPs();
+  }
+
+  function previewAllowedIPs() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(async () => {
+      const box = document.getElementById('cidrPreview');
+      const raw = document.getElementById('fAllowed').value;
+      try {
+        const res = await window.apiPreviewAllowedIPs(raw);
+        box.className = 'cidr-preview';
+        const modeText = res.isFullTunnel
+          ? `<strong style="color:#fcd34d;">전체 터널 모드</strong> — 모든 IPv4 트래픽이 VPN을 경유합니다.`
+          : `<strong style="color:#34d399;">분할 터널 모드</strong> — 아래 <strong>${res.entries.length}개</strong> 대역만 VPN을 경유합니다.`;
+        const chips = res.entries.map(e =>
+          `<span style="display:inline-block; margin:4px 5px 0 0; padding:2px 7px; border-radius:5px; background:rgba(59,130,246,0.16); color:#93c5fd; font-family:var(--mono); font-size:11.5px;">${esc(e.canonical)} <span style="color:#64748b;">(${Number(e.hostCount).toLocaleString()} IP)</span></span>`
+        ).join('');
+        const warns = (res.warnings || []).map(w => `<div class="cidr-preview-warn">ℹ ${esc(w)}</div>`).join('');
+        box.innerHTML = `<div>${modeText}</div><div>${chips}</div>${warns}`;
+      } catch (e) {
+        box.className = 'cidr-preview err';
+        box.textContent = String(e);
+      }
+    }, 120);
+  }
+
+  async function saveProfile() {
+    try {
+      let res;
+      if (editorMode === 'conf') {
+        const id = document.getElementById('fId').value.trim();
+        const raw = document.getElementById('fConfText').value;
+        res = await window.apiSaveProfileFromConf(id, raw);
+      } else {
+        res = await window.apiSaveProfile(collectFormProfile());
+      }
+      profiles = res.profiles || [];
+      selectedId = res.saved.id;
+      closeEditor();
+      renderSidebar();
+      renderMain();
+      if (res.warnings && res.warnings.length > 0) {
+        showToast('저장 완료 (' + res.warnings[0] + ')');
+      } else {
+        showToast(`'${res.saved.name}' 터널이 저장되었습니다.`);
+      }
+    } catch (e) {
+      showToast('저장 실패: ' + e);
+    }
+  }
+
+  async function importConf() {
+    try {
+      const res = await window.apiImportConfFile();
+      if (!res || !res.imported) return;
+      profiles = res.profiles || [];
+      selectedId = res.imported.id;
+      renderSidebar();
+      renderMain();
+      showToast(`'${res.imported.name}' 설정을 가져왔습니다.`);
+    } catch (e) {
+      showToast('가져오기 실패: ' + e);
+    }
+  }
+
+  async function exportConf(id) {
+    try {
+      const includeSecrets = confirm('내보내는 .conf 파일에 비밀번호와 PSK(사전 공유 키)도 포함할까요?\n\n[확인] 포함하여 내보내기\n[취소] 비밀정보 제외하고 내보내기');
+      const path = await window.apiExportConfFile(id, includeSecrets);
+      if (path) {
+        showToast('설정 파일 저장 완료: ' + path);
+      }
+    } catch (e) {
+      showToast('내보내기 실패: ' + e);
+    }
+  }
+
+  // --- Startup Settings Modal ---
+  function renderStartupIndicator() {
+    const dot = document.getElementById('startupDot');
+    const pill = document.getElementById('startupStatePill');
+    if (!dot || !pill) return;
+
+    if (autoStart.enabled && autoStart.disabledBySystem) {
+      dot.className = 'diag-badge-dot warn';
+      pill.className = 'mini-pill full';
+      pill.textContent = '차단됨';
+    } else if (autoStart.enabled && !autoStart.pathMatches) {
+      dot.className = 'diag-badge-dot warn';
+      pill.className = 'mini-pill full';
+      pill.textContent = '경로확인';
+    } else if (autoStart.enabled) {
+      dot.className = 'diag-badge-dot';
+      pill.className = 'mini-pill split';
+      pill.textContent = 'ON';
+    } else {
+      dot.className = 'diag-badge-dot off';
+      pill.className = 'mini-pill';
+      pill.textContent = 'OFF';
+    }
+  }
+
+  async function openStartupSettings() {
+    try {
+      const res = await window.apiGetAppSettings();
+      appSettings = res.settings || appSettings;
+      autoStart = res.autoStart || autoStart;
+      renderStartupIndicator();
+    } catch (e) {
+      showToast('자동 시작 설정 조회 실패: ' + e);
+    }
+
+    document.getElementById('sLaunchAtStartup').checked = !!autoStart.enabled;
+    document.getElementById('sStartMinimized').checked = appSettings.startMinimized !== false;
+    document.getElementById('sAutoConnectOnStartup').checked = appSettings.autoConnectOnStartup !== false;
+
+    const sel = document.getElementById('sAutoConnectProfileId');
+    const options = [`<option value="">마지막 연결 터널 자동 복구 (종료 시 연결되어 있던 터널)</option>`];
+    for (const p of profiles) {
+      options.push(`<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.serverAddress)}</option>`);
+    }
+    sel.innerHTML = options.join('');
+    sel.value = appSettings.autoConnectProfileId || '';
+
+    renderStartupRegistryInfo();
+    updateStartupDependentUI();
+    document.getElementById('startupModal').classList.add('open');
+  }
+
+  function closeStartupSettings() {
+    document.getElementById('startupModal').classList.remove('open');
+  }
+
+  function updateStartupDependentUI() {
+    const enabled = document.getElementById('sLaunchAtStartup').checked;
+    const autoConn = document.getElementById('sAutoConnectOnStartup').checked;
+    const wrap = document.getElementById('sDependentWrap');
+    wrap.className = 'dep-group' + (enabled ? '' : ' disabled');
+    document.getElementById('sStartMinimized').disabled = !enabled;
+    document.getElementById('sAutoConnectOnStartup').disabled = !enabled;
+    document.getElementById('sAutoConnectProfileId').disabled = !enabled || !autoConn;
+  }
+
+  function renderStartupRegistryInfo() {
+    const box = document.getElementById('sRegistryInfo');
+    if (autoStart.enabled && autoStart.disabledBySystem) {
+      box.className = 'startup-info-box warn';
+      box.innerHTML = `<strong>⚠ 작업 관리자에서 시작 프로그램이 비활성화되어 있습니다.</strong><br/>저장 버튼을 다시 누르거나 작업 관리자의 [시작 앱] 탭에서 L2TPGuard를 활성화해주세요.<br/>등록 명령: <code>${esc(autoStart.registeredCmd)}</code>`;
+      return;
+    }
+    if (autoStart.enabled && !autoStart.pathMatches) {
+      box.className = 'startup-info-box warn';
+      box.innerHTML = `<strong>⚠ 등록된 실행 파일 경로가 현재 위치와 다릅니다.</strong><br/>저장 버튼을 누르면 현재 경로로 자동 갱신됩니다.<br/>현재 경로: <code>${esc(autoStart.exePath)}</code><br/>등록 명령: <code>${esc(autoStart.registeredCmd)}</code>`;
+      return;
+    }
+    box.className = 'startup-info-box';
+    if (autoStart.enabled) {
+      box.innerHTML = `<strong>✓ 자동 시작 등록됨</strong><br/>실행 명령: <code>${esc(autoStart.registeredCmd)}</code>`;
+    } else {
+      box.innerHTML = `현재 자동 시작이 꺼져 있습니다.<br/>현재 실행 파일: <code>${esc(autoStart.exePath || '(알 수 없음)')}</code>`;
+    }
+  }
+
+  async function saveStartupSettings() {
+    const btn = document.getElementById('btnSaveStartup');
+    btn.disabled = true;
+    try {
+      const payload = {
+        launchAtStartup: document.getElementById('sLaunchAtStartup').checked,
+        startMinimized: document.getElementById('sStartMinimized').checked,
+        autoConnectOnStartup: document.getElementById('sAutoConnectOnStartup').checked,
+        autoConnectProfileId: document.getElementById('sAutoConnectProfileId').value
+      };
+      const res = await window.apiSaveAppSettings(payload);
+      appSettings = res.settings || appSettings;
+      autoStart = res.autoStart || autoStart;
+      renderStartupIndicator();
+      renderStartupRegistryInfo();
+      closeStartupSettings();
+      if (autoStart.enabled) {
+        showToast('Windows 자동 시작이 활성화되었습니다.');
+      } else {
+        showToast('Windows 자동 시작이 해제되었습니다.');
+      }
+    } catch (e) {
+      showToast('자동 시작 설정 저장 실패: ' + e);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // --- Diagnostics Modal ---
+  async function openDiagnostics() {
+    document.getElementById('diagModal').classList.add('open');
+    await refreshDiagnostics();
+  }
+
+  function closeDiagnostics() {
+    document.getElementById('diagModal').classList.remove('open');
+  }
+
+  async function refreshDiagnostics() {
+    try {
+      diagnostics = await window.apiGetDiagnostics();
+      renderDiagDot();
+      renderDiagnosticsBody();
+    } catch (e) {
+      document.getElementById('diagBody').innerHTML = `<div style="color:#f87171;">진단 실패: ${esc(e)}</div>`;
+    }
+  }
+
+  function renderDiagnosticsBody() {
+    const d = diagnostics;
+    if (!d) return;
+
+    const nattBadge = d.nattOk
+      ? `<span class="badge badge-connected">정상</span>`
+      : `<span class="badge badge-connecting">설정 권장</span>`;
+
+    const servicesHtml = (d.services || []).map(s => `
+      <div class="diag-item">
+        <div>
+          <div class="diag-name">${esc(s.displayName)}</div>
+          <div class="diag-desc">서비스명: <code>${esc(s.name)}</code>${s.error ? ' · ' + esc(s.error) : ''}</div>
+        </div>
+        <span class="badge ${s.running ? 'badge-connected' : 'badge-connecting'}">${esc(s.state)}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('diagBody').innerHTML = `
+      <div class="diag-item" style="border-color:${d.nattOk ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.45)'};">
+        <div>
+          <div class="diag-name">L2TP NAT-T 레지스트리 (AssumeUDPEncapsulationContextOnSendRule)</div>
+          <div class="diag-desc">${esc(d.nattDescription)}</div>
+        </div>
+        ${nattBadge}
+      </div>
+      ${servicesHtml}
+      <div style="font-size:12px; color:var(--text-muted); line-height:1.5; padding:4px 2px;">
+        • <strong>NAT-T 설정(값 = 2)</strong>은 공유기 뒤 PC나 클라우드(AWS/GCP/시놀로지/MikroTik 등) L2TP 서버 연결 시 발생하는 <strong>오류 809 / 789</strong>를 해결합니다.<br/>
+        • NAT-T 레지스트리를 처음 활성화한 경우, Windows 커널에 반영되도록 <strong>PC 재부팅</strong>이 필요합니다.
+      </div>
+    `;
+  }
+
+  async function applyNattFix() {
+    const btn = document.getElementById('btnApplyNatt');
+    btn.disabled = true;
+    btn.textContent = '관리자 권한 적용 중...';
+    try {
+      const beforeNatt = diagnostics ? diagnostics.nattValue : -1;
+      diagnostics = await window.apiApplyNattFix();
+      renderDiagDot();
+      renderDiagnosticsBody();
+      if (beforeNatt !== 2 && diagnostics.nattOk) {
+        showToast('NAT-T(값=2) 및 L2TP 서비스가 적용되었습니다! 적용을 위해 PC 재부팅을 권장합니다.');
+      } else {
+        showToast('L2TP 시스템 설정이 적용되었습니다.');
+      }
+    } catch (e) {
+      showToast('적용 실패: ' + e);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '관리자 권한으로 NAT-T 활성화 및 서비스 시작';
+    }
+  }
+
+  // --- Logs ---
+  function renderLogs(logs) {
+    const body = document.getElementById('logBody');
+    body.innerHTML = '';
+    for (const l of logs) {
+      appendLogLine(l, false);
+    }
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function appendLogLine(entry, autoScroll = true) {
+    const body = document.getElementById('logBody');
+    const div = document.createElement('div');
+    div.className = 'log-line';
+    div.innerHTML = `<span class="log-time">[${esc(entry.time)}]</span><span class="log-msg ${esc(entry.level)}">${esc(entry.message)}</span>`;
+    body.appendChild(div);
+    if (body.children.length > 300) {
+      body.removeChild(body.firstChild);
+    }
+    if (autoScroll) {
+      body.scrollTop = body.scrollHeight;
+    }
+  }
+
+  async function clearLogs() {
+    await window.apiClearLogs();
+    document.getElementById('logBody').innerHTML = '';
+  }
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeEditor();
+      closeStartupSettings();
+      closeDiagnostics();
+    }
+  });
+
+  window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
