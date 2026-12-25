@@ -1,6 +1,6 @@
 module l2tp-vpn
 
-go 1.27.1
+go 1.27.5
 
 require (
 	github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808

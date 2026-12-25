@@ -5,7 +5,7 @@
 ## 사전 요구 사항
 
 - **OS**: Windows 10 / 11 (x64)
-- **Go**: `1.27.1` 이상 (`go.mod` 기준)
+- **Go**: `1.27.5` 이상 (`go.mod` 기준)
 - **PowerShell**: Windows PowerShell 5.1 또는 PowerShell 7+ (`pwsh`)
 - **네트워크** (최초 1회): Go 모듈 및 `go-winres` 다운로드
 
