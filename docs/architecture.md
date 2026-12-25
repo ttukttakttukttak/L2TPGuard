@@ -5,28 +5,37 @@ L2TPGuard는 Go 단일 바이너리 안에 **Windows Edge WebView2 UI**, **네�
 ## 전체 시스템 아키텍처
 
 ```mermaid
+---
+config:
+  flowchart:
+    padding: 20
+    wrappingWidth: 320
+  themeVariables:
+    fontFamily: "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif"
+    fontSize: "13px"
+---
 flowchart TB
-    UI["WebView2 UI\n(internal/ui/assets/index.html)"]
-    RPC["Go RPC Bridge & Entrypoint\n(cmd/l2tpguard/main.go)"]
+    UI["WebView2 UI<br/>(internal/ui/assets/index.html)"]
+    RPC["Go RPC Bridge & Entrypoint<br/>(cmd/l2tpguard/main.go)"]
 
     subgraph Core["Core Modules"]
-        VPN["VPN Manager & State Machine\n(internal/vpn)"]
-        CFG["Profile & App Settings Store\n(internal/config)"]
-        CIDR["AllowedIPs CIDR Parser\n(internal/cidr)"]
-        WINUI["Win32 Shell / Tray / Autostart\n(internal/winui)"]
+        VPN["VPN Manager & State Machine<br/>(internal/vpn)"]
+        CFG["Profile & App Settings Store<br/>(internal/config)"]
+        CIDR["AllowedIPs CIDR Parser<br/>(internal/cidr)"]
+        WINUI["Win32 Shell / Tray / Autostart<br/>(internal/winui)"]
     end
 
     subgraph OS["Windows OS Layer"]
-        RAS["rasapi32.dll\n(RasDialW / Enum / Stats / Projection)"]
-        IPHELP["iphlpapi.dll\n(GetIpForwardTable2)"]
-        CRYPT["crypt32.dll\n(DPAPI CryptProtectData)"]
-        PS["Hidden PowerShell\n(Add-VpnConnection / Route)"]
-        PBK["rasphone.pbk\n(Per-user Phonebook INI)"]
-        REG["Windows Registry & SCM\n(Run / PolicyAgent / Services)"]
-        SHELL["user32 / shell32 / dwmapi / gdi32\n(Tray / DPI / Dark Titlebar)"]
+        RAS["rasapi32.dll<br/>(RasDialW / Enum / Stats / Projection)"]
+        IPHELP["iphlpapi.dll<br/>(GetIpForwardTable2)"]
+        CRYPT["crypt32.dll<br/>(DPAPI CryptProtectData)"]
+        PS["Hidden PowerShell<br/>(Add-VpnConnection / Route)"]
+        PBK["rasphone.pbk<br/>(Per-user Phonebook INI)"]
+        REG["Windows Registry & SCM<br/>(Run / PolicyAgent / Services)"]
+        SHELL["user32 / shell32 / dwmapi / gdi32<br/>(Tray / DPI / Dark Titlebar)"]
     end
 
-    UI <-->|"Bound JS ↔ Go RPC\n& Eval Events"| RPC
+    UI <-->|"Bound JS ↔ Go RPC<br/>& Eval Events"| RPC
     RPC --> VPN
     RPC --> CFG
     RPC --> CIDR
@@ -99,20 +108,26 @@ flowchart TB
 ## 연결 수명 주기 및 자동 재연결 상태 머신
 
 ```mermaid
+---
+config:
+  themeVariables:
+    fontFamily: "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif"
+    fontSize: "13px"
+---
 stateDiagram-v2
     [*] --> disconnected
     disconnected --> connecting: Connect(id)
-    disconnected --> reconnecting: ConnectOnStartup(id)\n(--autostart)
+    disconnected --> reconnecting: ConnectOnStartup(id)<br/>(--autostart)
 
     connecting --> connected: RASCS_Connected
-    connecting --> reconnecting: 일시 오류 & 재연결 대상\n(단, 691 제외)
+    connecting --> reconnecting: 일시 오류 & 재연결 대상<br/>(단, 691 제외)
     connecting --> disconnected: 치명 오류 / 오류 691
 
-    connected --> reconnecting: 절전 진입 / 연결 유실\n(AutoReconnect=true)
+    connected --> reconnecting: 절전 진입 / 연결 유실<br/>(AutoReconnect=true)
     connected --> disconnecting: Disconnect()
-    connected --> disconnected: 외부 종료\n(AutoReconnect=false)
+    connected --> disconnected: 외부 종료<br/>(AutoReconnect=false)
 
-    reconnecting --> connecting: 로컬 기본 게이트웨이 감지\n및 백오프 대기 만료
+    reconnecting --> connecting: 로컬 기본 게이트웨이 감지<br/>및 백오프 대기 만료
     reconnecting --> disconnecting: Disconnect()
 
     disconnecting --> disconnected: RasHangUp 완료
