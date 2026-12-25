@@ -40,6 +40,19 @@ WireGuard의 `AllowedIPs` 방식으로 **지정한 IP 대역(예: `192.168.0.0/1
 
 빌드가 완료되면 `dist\L2TPGuard.exe`를 바로 실행할 수 있습니다.
 
+## GitHub Releases 자동 배포
+
+`dist\L2TPGuard.exe`는 Git 저장소에 커밋하지 않고, GitHub Actions([`.github/workflows/release.yml`](.github/workflows/release.yml))가 `windows-latest` 환경에서 자동으로 테스트·빌드한 뒤 Release 자산(`L2TPGuard.exe`, `SHA256SUMS.txt`)으로 첨부합니다.
+
+버전 태그를 푸시하면 릴리스가 자동 생성됩니다.
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+또는 GitHub 저장소의 **Actions → Release Windows Binary → Run workflow**에서 태그를 입력해 수동으로 릴리스를 생성할 수도 있습니다.
+
 ## 참고 사항
 
 - 분할 터널 연결 자체는 Windows `RasMan` 서비스가 라우트를 자동 설치/정리하므로 **일반 사용자 권한**으로도 동작합니다.
